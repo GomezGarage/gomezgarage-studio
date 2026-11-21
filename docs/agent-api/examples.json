@@ -1,18 +1,18 @@
 {
   "health": {
-    "schema_version": "1.3.0",
+    "schema_version": "1.4.0",
     "request_id": "0123456789abcdef0123456789abcdef",
     "generated_at": "2026-10-21T12:00:00Z",
     "data": {
       "status": "ok",
-      "contract_version": "1.3.0",
+      "contract_version": "1.4.0",
       "server_time": "2026-10-21T12:00:00Z",
       "check": "liveness"
     },
     "next_cursor": null
   },
   "unauthorized": {
-    "schema_version": "1.3.0",
+    "schema_version": "1.4.0",
     "request_id": "0123456789abcdef0123456789abcdef",
     "generated_at": "2026-10-21T12:00:00Z",
     "error": {
@@ -21,7 +21,7 @@
     }
   },
   "products": {
-    "schema_version": "1.3.0",
+    "schema_version": "1.4.0",
     "request_id": "0123456789abcdef0123456789abcdef",
     "generated_at": "2026-10-21T12:00:00Z",
     "data": [
@@ -63,9 +63,21 @@
           "current_7d": 8,
           "previous_7d": 3,
           "delta_7d": 5,
-          "window": "current_7_utc_days_vs_previous_7_utc_days"
+          "window": "current_7_utc_days_vs_previous_7_utc_days",
+          "current_24h": 4,
+          "previous_24h": 2,
+          "delta_24h": 2,
+          "rolling_window": "previous_24_hours_vs_24_hours_before_that"
         },
-        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "catalog_view_stats": {
+          "metric": "catalog_page_view_events",
+          "current_24h": 7,
+          "previous_24h": 4,
+          "delta_24h": 3,
+          "window": "previous_24_hours_vs_24_hours_before_that",
+          "comparison_ready": true
+        }
       },
       {
         "source": "studio",
@@ -105,9 +117,21 @@
           "current_7d": 8,
           "previous_7d": 3,
           "delta_7d": 5,
-          "window": "current_7_utc_days_vs_previous_7_utc_days"
+          "window": "current_7_utc_days_vs_previous_7_utc_days",
+          "current_24h": 4,
+          "previous_24h": 2,
+          "delta_24h": 2,
+          "rolling_window": "previous_24_hours_vs_24_hours_before_that"
         },
-        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "catalog_view_stats": {
+          "metric": "catalog_page_view_events",
+          "current_24h": 7,
+          "previous_24h": 4,
+          "delta_24h": 3,
+          "window": "previous_24_hours_vs_24_hours_before_that",
+          "comparison_ready": true
+        }
       },
       {
         "source": "studio",
@@ -147,9 +171,21 @@
           "current_7d": 8,
           "previous_7d": 3,
           "delta_7d": 5,
-          "window": "current_7_utc_days_vs_previous_7_utc_days"
+          "window": "current_7_utc_days_vs_previous_7_utc_days",
+          "current_24h": 4,
+          "previous_24h": 2,
+          "delta_24h": 2,
+          "rolling_window": "previous_24_hours_vs_24_hours_before_that"
         },
-        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "catalog_view_stats": {
+          "metric": "catalog_page_view_events",
+          "current_24h": 7,
+          "previous_24h": 4,
+          "delta_24h": 3,
+          "window": "previous_24_hours_vs_24_hours_before_that",
+          "comparison_ready": true
+        }
       },
       {
         "source": "studio",
@@ -189,9 +225,21 @@
           "current_7d": 8,
           "previous_7d": 3,
           "delta_7d": 5,
-          "window": "current_7_utc_days_vs_previous_7_utc_days"
+          "window": "current_7_utc_days_vs_previous_7_utc_days",
+          "current_24h": 4,
+          "previous_24h": 2,
+          "delta_24h": 2,
+          "rolling_window": "previous_24_hours_vs_24_hours_before_that"
         },
-        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "catalog_view_stats": {
+          "metric": "catalog_page_view_events",
+          "current_24h": 7,
+          "previous_24h": 4,
+          "delta_24h": 3,
+          "window": "previous_24_hours_vs_24_hours_before_that",
+          "comparison_ready": true
+        }
       },
       {
         "source": "studio",
@@ -231,16 +279,28 @@
           "current_7d": 8,
           "previous_7d": 3,
           "delta_7d": 5,
-          "window": "current_7_utc_days_vs_previous_7_utc_days"
+          "window": "current_7_utc_days_vs_previous_7_utc_days",
+          "current_24h": 4,
+          "previous_24h": 2,
+          "delta_24h": 2,
+          "rolling_window": "previous_24_hours_vs_24_hours_before_that"
         },
-        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        "revision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "catalog_view_stats": {
+          "metric": "catalog_page_view_events",
+          "current_24h": 7,
+          "previous_24h": 4,
+          "delta_24h": 3,
+          "window": "previous_24_hours_vs_24_hours_before_that",
+          "comparison_ready": true
+        }
       }
     ],
     "next_cursor": null,
     "sync_before": "2026-10-21T11:59:55Z"
   },
   "orders": {
-    "schema_version": "1.3.0",
+    "schema_version": "1.4.0",
     "request_id": "0123456789abcdef0123456789abcdef",
     "generated_at": "2026-10-21T12:00:00Z",
     "data": [
@@ -330,7 +390,7 @@
     "sync_before": "2026-10-21T11:59:55Z"
   },
   "product_draft": {
-    "schema_version": "1.3.0",
+    "schema_version": "1.4.0",
     "request_id": "0123456789abcdef0123456789abcdef",
     "generated_at": "2026-10-24T12:00:00Z",
     "data": {

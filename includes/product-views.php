@@ -48,12 +48,9 @@ function ggs_record_product_view(PDO $db, int $productId, ?string $utcDate = nul
     return false;
   }
 
-  $date = $utcDate ?? gmdate('Y-m-d');
-  $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('UTC'));
-  if (!$parsed || $parsed->format('Y-m-d') !== $date) {
-    throw new InvalidArgumentException('Invalid UTC date.');
-  }
-
+  $date = ggs_product_view_date($utcDate);
+  $db->beginTransaction();
+  try {
   if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
     $statement = $db->prepare('INSERT INTO product_views_daily(product_id,view_date,view_count) VALUES(?,?,1) '
       . 'ON CONFLICT(product_id,view_date) DO UPDATE SET view_count=product_views_daily.view_count+1');
@@ -62,5 +59,39 @@ function ggs_record_product_view(PDO $db, int $productId, ?string $utcDate = nul
       . 'ON DUPLICATE KEY UPDATE view_count=view_count+1');
   }
   $statement->execute([$productId, $date]);
+  if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+    $event = $db->prepare("INSERT INTO page_view_events(page_type,product_id,created_at) VALUES('product',?,?)");
+    $event->execute([$productId, gmdate('Y-m-d H:i:s')]);
+  } else {
+    $event = $db->prepare("INSERT INTO page_view_events(page_type,product_id,created_at) VALUES('product',?,UTC_TIMESTAMP())");
+    $event->execute([$productId]);
+  }
+  $db->commit();
+  } catch (Throwable $error) {
+    if ($db->inTransaction()) $db->rollBack();
+    throw $error;
+  }
   return true;
+}
+
+function ggs_product_view_date(?string $utcDate): string
+{
+  $date = $utcDate ?? gmdate('Y-m-d');
+  $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date, new DateTimeZone('UTC'));
+  if (!$parsed || $parsed->format('Y-m-d') !== $date) {
+    throw new InvalidArgumentException('Invalid UTC date.');
+  }
+  return $date;
+}
+
+/** Record one catalog page view; no visitor or device identifier is retained. */
+function ggs_record_catalog_view(PDO $db, ?string $utcDate = null): void
+{
+  ggs_product_view_date($utcDate); // Validate a supplied date consistently with product counters.
+  if ($db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite') {
+    $event = $db->prepare("INSERT INTO page_view_events(page_type,product_id,created_at) VALUES('catalog',NULL,?)");
+    $event->execute([gmdate('Y-m-d H:i:s')]);
+  } else {
+    $db->exec("INSERT INTO page_view_events(page_type,product_id,created_at) VALUES('catalog',NULL,UTC_TIMESTAMP())");
+  }
 }

@@ -1,6 +1,6 @@
 # API de serviciu al magazinului
 
-Patch local pentru review, 26 octombrie 2026; contract **1.3.0**, OpenAPI **3.1.0**.
+Patch local pentru review, 22 noiembrie 2026; contract **1.4.0**, OpenAPI **3.1.0**.
 Nu este instalat sau activat în producție. Nu presupune că acest checkout este versiunea live.
 
 - [Contractul complet](openapi.json): scheme închise, DTO-uri și erori.
@@ -15,7 +15,7 @@ Nu este instalat sau activat în producție. Nu presupune că acest checkout est
 | GET, prefix `/studio/api/agent/v1/` | Scope obligatoriu | Comportament |
 |---|---|---|
 | `health.php` | `agent.health.read` | Liveness autentificat, versiune și oră UTC; nu conectează DB |
-| `products.php` | `products.read` | Produse publicate implicit, inclusiv statistici agregate de vizualizări pe produs; `status=draft` sau `all` cere suplimentar `products.drafts.read` |
+| `products.php` | `products.read` | Produse publicate implicit, inclusiv statistici agregate pe produs și pagina catalogului; `status=draft` sau `all` cere suplimentar `products.drafts.read` |
 | `orders.php` | `orders.read` | Numai comenzile site-ului, toate statusurile implicit |
 | `product-drafts.php` | `products.drafts.write` | POST creează un draft; PATCH modifică un draft existent cu revision optimistă și Idempotency-Key |
 

@@ -55,7 +55,8 @@ how_made_ro/en, material, category, price_eur, images, specs, stock, updated_at,
 created_at; orders — id, order_number, status, payment_method, created_at,
 updated_at, subtotal_eur, shipping_eur, total_eur, items, shipping_address,
 tracking_number și customer_email; product_views_daily — product_id, view_date și
-view_count. Acestea sunt cerințele de schemă ale funcțiilor API, nu o cerere de schimbare
+view_count; page_view_events — page_type, product_id și created_at (UTC); page_view_tracking_state — enabled_at.
+Acestea sunt cerințele de schemă ale funcțiilor API, nu o cerere de schimbare
 a permisiunilor contului. `customer_email` este folosit intern numai pentru HMAC-ul
 `customer_ref`; răspunsul nu expune email, telefon sau adresa completă. API-ul nu schimbă
 granturile DB. Cu contul existent al serviciului, folosește drepturile pe care acesta le
@@ -112,6 +113,14 @@ existent este folosit cu drepturile lui actuale; API-ul nu cere GRANT nou. Făr�
 scope API sau funcțiile de draft din cod, rutele de scriere nu pot funcționa, iar rutele
 read-only rămân independente.
 `write_database` nu este obligatoriu.
+
+Contractul 1.4.0 necesită și `page_view_events` pentru ferestre exacte mobile de 24 de
+ore. Pentru o bază existentă, importă o singură dată
+`database/migrations/20261122_page_view_events.sql`. Endpointul browserului scrie în
+tabela aceasta prin conexiunea normală a site-ului; API-ul de serviciu o citește read-only.
+Migrarea fixează și momentul de început, astfel încât comparația de creștere să aștepte
+două ferestre complete de 24 de ore. Contul DB API existent trebuie să aibă deja SELECT
+pe tabelele magazinului.
 
 Nu rerula `database/schema.sql`: include seeduri/setări/admin și nu este migrator. Schema live poate fi diferită:
 verifică explicit existența payment_method, items, timestamps/defaulturi/ON UPDATE și

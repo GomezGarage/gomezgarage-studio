@@ -256,7 +256,9 @@ final class ProductDraftRepository
         $suffix = $lock && $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) !== 'sqlite' ? ' FOR UPDATE' : '';
         $statement = $this->db->prepare('SELECT id, slug, status, name_ro, name_en, desc_short_ro, desc_short_en,
             desc_long_ro, desc_long_en, how_made_ro, how_made_en, material, category, CAST(price_eur AS CHAR) AS price_eur,
-            images, specs, 0 AS stock, updated_at, 0 AS views_current_7d, 0 AS views_previous_7d FROM products WHERE id = ?' . $suffix);
+            images, specs, 0 AS stock, updated_at, 0 AS views_current_7d, 0 AS views_previous_7d,
+            0 AS views_current_24h, 0 AS views_previous_24h,
+            0 AS catalog_current_24h, 0 AS catalog_previous_24h, 0 AS comparison_ready FROM products WHERE id = ?' . $suffix);
         $statement->execute([$id]);
         return $statement->fetch() ?: null;
     }

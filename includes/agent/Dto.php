@@ -105,7 +105,11 @@ final class Dto
         $result['stock'] = ['quantity' => self::integer($row['stock']), 'semantics' => 'legacy_checkout_counter'];
         $currentViews = self::integer($row['views_current_7d']);
         $previousViews = self::integer($row['views_previous_7d']);
-        if ($currentViews < 0 || $previousViews < 0) {
+        $current24h = self::integer($row['views_current_24h']);
+        $previous24h = self::integer($row['views_previous_24h']);
+        $catalogCurrent24h = self::integer($row['catalog_current_24h']);
+        $catalogPrevious24h = self::integer($row['catalog_previous_24h']);
+        if (min($currentViews, $previousViews, $current24h, $previous24h, $catalogCurrent24h, $catalogPrevious24h) < 0) {
             throw new RuntimeException('Invalid product view count.');
         }
         $result['view_stats'] = [
@@ -113,7 +117,19 @@ final class Dto
             'current_7d' => $currentViews,
             'previous_7d' => $previousViews,
             'delta_7d' => $currentViews - $previousViews,
+            'current_24h' => $current24h,
+            'previous_24h' => $previous24h,
+            'delta_24h' => $current24h - $previous24h,
             'window' => 'current_7_utc_days_vs_previous_7_utc_days',
+            'rolling_window' => 'previous_24_hours_vs_24_hours_before_that',
+        ];
+        $result['catalog_view_stats'] = [
+            'metric' => 'catalog_page_view_events',
+            'current_24h' => $catalogCurrent24h,
+            'previous_24h' => $catalogPrevious24h,
+            'delta_24h' => $catalogCurrent24h - $catalogPrevious24h,
+            'window' => 'previous_24_hours_vs_24_hours_before_that',
+            'comparison_ready' => (bool) self::integer($row['comparison_ready']),
         ];
         $revision = [];
         foreach (['slug', 'name_ro', 'name_en', 'desc_short_ro', 'desc_short_en', 'desc_long_ro', 'desc_long_en',

@@ -174,6 +174,7 @@
   function initProductsPage() {
     const grid = document.querySelector('[data-products-grid]');
     if (!grid) return;
+    recordCatalogView();
 
     let allProducts = [];
     let activeCategory = 'all';
@@ -216,6 +217,24 @@
     });
 
     document.addEventListener('ggs:currency-changed', render);
+  }
+
+  function recordCatalogView() {
+    if (document.visibilityState !== 'visible') return;
+    const key = 'ggs_catalog_viewed_products';
+    try {
+      if (sessionStorage.getItem(key) === '1') return;
+      sessionStorage.setItem(key, '1');
+    } catch (e) {
+      return;
+    }
+    fetch('/studio/api/record-catalog-view.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ page: 'products' }),
+      keepalive: true,
+      credentials: 'same-origin',
+    }).catch(() => {});
   }
 
   /* ======================= PRODUCT DETAIL PAGE ======================= */

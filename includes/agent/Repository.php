@@ -74,17 +74,54 @@ final class Repository implements ReadRepository
             $sqlite = $this->db->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
             $minus6 = $sqlite ? "date(UTC_DATE(), '-6 days')" : 'DATE_SUB(UTC_DATE(), INTERVAL 6 DAY)';
             $minus13 = $sqlite ? "date(UTC_DATE(), '-13 days')" : 'DATE_SUB(UTC_DATE(), INTERVAL 13 DAY)';
-            $columns = 'p.id, p.slug, p.status, p.name_ro, p.name_en, p.desc_short_ro, p.desc_short_en,
-               p.desc_long_ro, p.desc_long_en, p.how_made_ro, p.how_made_en, p.material, p.category,
-               CAST(p.price_eur AS CHAR) AS price_eur, p.images, p.specs, p.stock, p.updated_at,
-               COALESCE(v.views_current_7d, 0) AS views_current_7d,
-               COALESCE(v.views_previous_7d, 0) AS views_previous_7d';
+            $now = $sqlite ? "datetime('now')" : 'UTC_TIMESTAMP()';
             $from = "products p LEFT JOIN (
                 SELECT product_id,
                     SUM(CASE WHEN view_date >= {$minus6} THEN view_count ELSE 0 END) AS views_current_7d,
                     SUM(CASE WHEN view_date >= {$minus13} AND view_date < {$minus6} THEN view_count ELSE 0 END) AS views_previous_7d
                 FROM product_views_daily WHERE view_date >= {$minus13} GROUP BY product_id
-            ) v ON v.product_id = p.id";
+            ) v ON v.product_id = p.id LEFT JOIN (
+                SELECT product_id,
+                    SUM(created_at >= {$now} - INTERVAL 24 HOUR) AS views_current_24h,
+                    SUM(created_at >= {$now} - INTERVAL 48 HOUR AND created_at < {$now} - INTERVAL 24 HOUR) AS views_previous_24h
+                FROM page_view_events WHERE page_type = 'product' AND created_at >= {$now} - INTERVAL 48 HOUR
+                GROUP BY product_id
+            ) e ON e.product_id = p.id LEFT JOIN (
+                SELECT SUM(created_at >= {$now} - INTERVAL 24 HOUR) AS catalog_current_24h,
+                    SUM(created_at >= {$now} - INTERVAL 48 HOUR AND created_at < {$now} - INTERVAL 24 HOUR) AS catalog_previous_24h,
+                    (SELECT {$now} >= DATE_ADD(enabled_at, INTERVAL 48 HOUR) FROM page_view_tracking_state WHERE id=1) AS comparison_ready
+                FROM page_view_events WHERE page_type = 'catalog' AND created_at >= {$now} - INTERVAL 48 HOUR
+            ) c ON 1=1";
+            if ($sqlite) {
+                $now = "datetime('now')";
+                $from = "products p LEFT JOIN (
+                    SELECT product_id,
+                        SUM(CASE WHEN view_date >= {$minus6} THEN view_count ELSE 0 END) AS views_current_7d,
+                        SUM(CASE WHEN view_date >= {$minus13} AND view_date < {$minus6} THEN view_count ELSE 0 END) AS views_previous_7d
+                    FROM product_views_daily WHERE view_date >= {$minus13} GROUP BY product_id
+                ) v ON v.product_id = p.id LEFT JOIN (
+                    SELECT product_id,
+                        SUM(created_at >= datetime('now', '-24 hours')) AS views_current_24h,
+                        SUM(created_at >= datetime('now', '-48 hours') AND created_at < datetime('now', '-24 hours')) AS views_previous_24h
+                    FROM page_view_events WHERE page_type = 'product' AND created_at >= datetime('now', '-48 hours')
+                    GROUP BY product_id
+                ) e ON e.product_id = p.id LEFT JOIN (
+                    SELECT SUM(created_at >= datetime('now', '-24 hours')) AS catalog_current_24h,
+                        SUM(created_at >= datetime('now', '-48 hours') AND created_at < datetime('now', '-24 hours')) AS catalog_previous_24h,
+                        (SELECT datetime('now') >= datetime(enabled_at, '+48 hours') FROM page_view_tracking_state WHERE id=1) AS comparison_ready
+                    FROM page_view_events WHERE page_type = 'catalog' AND created_at >= datetime('now', '-48 hours')
+                ) c ON 1=1";
+            }
+            $columns = 'p.id, p.slug, p.status, p.name_ro, p.name_en, p.desc_short_ro, p.desc_short_en,
+               p.desc_long_ro, p.desc_long_en, p.how_made_ro, p.how_made_en, p.material, p.category,
+               CAST(p.price_eur AS CHAR) AS price_eur, p.images, p.specs, p.stock, p.updated_at,
+               COALESCE(v.views_current_7d, 0) AS views_current_7d,
+               COALESCE(v.views_previous_7d, 0) AS views_previous_7d,
+               COALESCE(e.views_current_24h, 0) AS views_current_24h,
+               COALESCE(e.views_previous_24h, 0) AS views_previous_24h,
+               COALESCE(c.catalog_current_24h, 0) AS catalog_current_24h,
+               COALESCE(c.catalog_previous_24h, 0) AS catalog_previous_24h,
+               COALESCE(c.comparison_ready, 0) AS comparison_ready';
             $idColumn = 'p.id';
             $updatedColumn = 'p.updated_at';
         } else {

@@ -105,3 +105,11 @@ The API reports privacy-minimal product-detail view events after the
 deduplicated at most once per product per browser tab session; when session storage is
 unavailable the event is skipped. They are not unique visitors or conversions, and the
 browser stores no visitor identifier.
+
+For exact rolling-window views on the admin Products page and the authenticated agent
+API, import `database/migrations/20261122_page_view_events.sql` once after deployment.
+It stores only page type, product ID and UTC event time. The Products page and each
+product detail are counted at most once per browser tab session. The admin shows both
+the last 24 hours and the current UTC day; the API additionally compares the last 24
+hours with the preceding 24 hours. The WhatsApp growth comparison starts after two
+full days of collection; existing aggregate history is not backfilled.

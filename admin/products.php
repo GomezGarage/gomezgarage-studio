@@ -16,9 +16,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
   exit;
 }
 
-$products = $db->query(
-  'SELECT id, name_en, category, material, price_eur, stock, stock_threshold, images, status, featured FROM products ORDER BY created_at DESC'
-)->fetchAll();
+$viewCountersReady = true;
+try {
+  $products = $db->query(
+    "SELECT p.id, p.name_en, p.category, p.material, p.price_eur, p.stock, p.stock_threshold, p.images, p.status, p.featured,
+        COALESCE(v.views_24h, 0) AS views_24h, COALESCE(v.views_today, 0) AS views_today
+      FROM products p LEFT JOIN (
+        SELECT product_id,
+          SUM(created_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR) AS views_24h,
+          SUM(DATE(created_at) = UTC_DATE()) AS views_today
+        FROM page_view_events WHERE page_type = 'product' AND
+          (created_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR OR DATE(created_at) = UTC_DATE())
+        GROUP BY product_id
+      ) v ON v.product_id = p.id ORDER BY p.created_at DESC"
+  )->fetchAll();
+  $catalogViews = $db->query("SELECT
+      COALESCE(SUM(created_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR), 0) AS views_24h,
+      COALESCE(SUM(DATE(created_at) = UTC_DATE()), 0) AS views_today
+    FROM page_view_events WHERE page_type = 'catalog' AND
+      (created_at >= UTC_TIMESTAMP() - INTERVAL 24 HOUR OR DATE(created_at) = UTC_DATE())")->fetch();
+} catch (Throwable $error) {
+  $viewCountersReady = false;
+  $products = $db->query(
+    'SELECT id, name_en, category, material, price_eur, stock, stock_threshold, images, status, featured FROM products ORDER BY created_at DESC'
+  )->fetchAll();
+  $catalogViews = ['views_24h' => 0, 'views_today' => 0];
+}
 
 $pageTitle = 'Products';
 $activeNav = 'products';
@@ -33,14 +56,20 @@ require __DIR__ . '/../includes/admin-header.php';
   <a href="/studio/admin/product-edit.php" class="btn btn-primary">+ Add Product</a>
 </div>
 
+<div class="stat-grid">
+  <?php if (!$viewCountersReady): ?><div class="alert-banner">Import database/migrations/20261122_page_view_events.sql to enable visit counters.</div><?php endif; ?>
+  <div class="stat-card"><div class="stat-label">Products page — last 24 hours</div><div class="stat-value"><?= (int) $catalogViews['views_24h'] ?></div></div>
+  <div class="stat-card"><div class="stat-label">Products page — today (UTC)</div><div class="stat-value"><?= (int) $catalogViews['views_today'] ?></div></div>
+</div>
+
 <div class="admin-table-wrap">
   <table class="admin-table">
     <thead>
-      <tr><th></th><th>Name</th><th>Category</th><th>Material</th><th>Price</th><th>Stock</th><th>Status</th><th>Featured</th><th></th></tr>
+      <tr><th></th><th>Name</th><th>Category</th><th>Material</th><th>Price</th><th>Views (24h)</th><th>Today (UTC)</th><th>Stock</th><th>Status</th><th>Featured</th><th></th></tr>
     </thead>
     <tbody>
       <?php if (!$products): ?>
-        <tr><td colspan="9">No products yet. <a href="/studio/admin/product-edit.php">Add your first product</a>.</td></tr>
+        <tr><td colspan="11">No products yet. <a href="/studio/admin/product-edit.php">Add your first product</a>.</td></tr>
       <?php endif; ?>
       <?php foreach ($products as $p):
         $images = json_decode($p['images'] ?? '[]', true) ?: [];
@@ -53,6 +82,8 @@ require __DIR__ . '/../includes/admin-header.php';
           <td class="mono"><?= htmlspecialchars(ggs_categories()[$p['category']]['en'] ?? $p['category']) ?></td>
           <td><?= htmlspecialchars($p['material']) ?></td>
           <td class="mono"><?= $p['price_eur'] > 0 ? number_format((float) $p['price_eur'], 2) . ' EUR' : 'Not set' ?></td>
+          <td class="mono"><?= (int) $p['views_24h'] ?></td>
+          <td class="mono"><?= (int) $p['views_today'] ?></td>
           <td class="mono <?= $lowStock ? 'badge-danger' : '' ?>"><?= (int) $p['stock'] ?></td>
           <td><span class="status-pill status-<?= $p['status'] === 'published' ? 'paid' : 'pending' ?>"><?= htmlspecialchars($p['status']) ?></span></td>
           <td><?= $p['featured'] ? '★' : '—' ?></td>
