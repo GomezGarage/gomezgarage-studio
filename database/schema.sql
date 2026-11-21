@@ -82,8 +82,7 @@ CREATE TABLE IF NOT EXISTS page_view_events (
 
 CREATE TABLE IF NOT EXISTS page_view_tracking_state (
   id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
-  enabled_at DATETIME NOT NULL,
-  CONSTRAINT chk_page_view_tracking_state_singleton CHECK (id = 1)
+  enabled_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 INSERT IGNORE INTO page_view_tracking_state(id, enabled_at) VALUES (1, UTC_TIMESTAMP());
 
