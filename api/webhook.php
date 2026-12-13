@@ -74,12 +74,17 @@ if (in_array($event['event'], $paidEvents, true)) {
     ->execute([(int) $order['id'], 'paid', 'Payment confirmed']);
   $order['status'] = 'paid';
 
+  $quantityByProduct = [];
   foreach (json_decode($order['items'], true) as $item) {
+    $productId = (int) $item['product_id'];
+    $quantityByProduct[$productId] = ($quantityByProduct[$productId] ?? 0) + (int) $item['qty'];
+  }
+  foreach ($quantityByProduct as $productId => $qty) {
     $db->prepare('UPDATE products SET stock = GREATEST(stock - ?, 0) WHERE id = ?')
-      ->execute([$item['qty'], $item['product_id']]);
+      ->execute([$qty, $productId]);
 
     $productStmt = $db->prepare('SELECT * FROM products WHERE id = ?');
-    $productStmt->execute([$item['product_id']]);
+    $productStmt->execute([$productId]);
     $product = $productStmt->fetch();
 
     if ($product && $product['stock'] <= $product['stock_threshold']) {

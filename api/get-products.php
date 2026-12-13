@@ -13,6 +13,7 @@
 
 require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/product-content.php';
+require_once __DIR__ . '/../includes/product-personalization.php';
 
 ggs_cors_headers();
 
@@ -57,6 +58,7 @@ $products = array_map(function ($row) {
   $row['stock'] = (int) $row['stock'];
   $row['stock_threshold'] = (int) $row['stock_threshold'];
   $row['featured'] = (bool) $row['featured'];
+  $row['personalization_max_length'] = ggs_product_personalization_limit($row);
   $row['images'] = json_decode($row['images'] ?? '[]', true) ?: [];
   $row['specs'] = json_decode($row['specs'] ?? '[]', true) ?: [];
   return $row;

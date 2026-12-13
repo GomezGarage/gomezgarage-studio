@@ -242,7 +242,12 @@ require __DIR__ . '/../includes/admin-header.php';
       <tbody>
         <?php foreach ($items as $item): ?>
           <tr>
-            <td><?= htmlspecialchars($item['name']) ?></td>
+            <td>
+              <?= htmlspecialchars($item['name']) ?>
+              <?php if (isset($item['personalization_name'])): ?>
+                <div class="form-hint">Name on the plate: <strong><?= htmlspecialchars($item['personalization_name']) ?></strong></div>
+              <?php endif; ?>
+            </td>
             <td><?= (int) $item['qty'] ?></td>
             <td class="mono"><?= number_format((float) $item['price_eur'], 2) ?> EUR</td>
             <td class="mono"><?= number_format((float) $item['price_eur'] * $item['qty'], 2) ?> EUR</td>
