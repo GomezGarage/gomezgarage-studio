@@ -24,10 +24,30 @@
     document.dispatchEvent(new CustomEvent('ggs:cart-updated', { detail: { cart } }));
   }
 
-  function addItem(product, qty) {
+  function validPersonalization(name, limit) {
+    return typeof name === 'string' && name.trim() !== ''
+      && [...name.trim()].length <= limit && !/\p{Cc}/u.test(name.trim());
+  }
+
+  function needsPersonalization(item) {
+    if (item.personalization_max_length > 0) {
+      return !validPersonalization(item.personalization_name, item.personalization_max_length);
+    }
+    // Carts saved before Studio Dock required personalization have no limit.
+    return item.slug === 'studio-dock-personalized-desk-organizer' && !item.personalization_name;
+  }
+
+  function sameCartLine(item, productId, name) {
+    return Number(item.product_id) === Number(productId) && (item.personalization_name || '') === name;
+  }
+
+  function addItem(product, qty, personalizationName = '') {
     qty = Math.max(1, qty || 1);
+    const limit = Number(product.personalization_max_length) || 0;
+    const name = limit && typeof personalizationName === 'string' ? personalizationName.trim() : '';
+    if (limit && !validPersonalization(name, limit)) return false;
     const cart = readCart();
-    const existing = cart.find((i) => i.product_id === product.id);
+    const existing = cart.find((i) => sameCartLine(i, product.id, name));
     if (existing) {
       existing.qty += qty;
     } else {
@@ -40,18 +60,20 @@
         image: (product.images && product.images[0]) || '',
         material: product.material,
         qty,
+        ...(limit ? { personalization_max_length: limit, personalization_name: name } : {}),
       });
     }
     writeCart(cart);
+    return true;
   }
 
-  function removeItem(productId) {
-    writeCart(readCart().filter((i) => i.product_id !== productId));
+  function removeItem(productId, name = '') {
+    writeCart(readCart().filter((i) => !sameCartLine(i, productId, name)));
   }
 
-  function updateQty(productId, qty) {
+  function updateQty(productId, qty, name = '') {
     const cart = readCart();
-    const item = cart.find((i) => i.product_id === productId);
+    const item = cart.find((i) => sameCartLine(i, productId, name));
     if (!item) return;
     item.qty = Math.max(1, qty);
     writeCart(cart);
@@ -71,6 +93,7 @@
 
   window.GGSCart = {
     readCart,
+    needsPersonalization,
     addItem,
     removeItem,
     updateQty,
@@ -129,7 +152,9 @@
           <div class="product-card-price mono" data-currency-price="${Number(p.price_eur)}">${money(p.price_eur)}</div>
           <div class="product-card-actions">
             <a href="${productPath(p)}" class="btn btn-outline btn-sm" data-en="View" data-ro="Vezi">View</a>
-            <button class="btn btn-primary btn-sm" data-add-to-cart="${p.id}" ${p.stock <= 0 ? 'disabled' : ''} data-en="Add to Cart" data-ro="Adauga in cos">Add to Cart</button>
+            ${p.personalization_max_length > 0
+              ? `<a href="${productPath(p)}#personalization-name" class="btn btn-primary btn-sm" data-en="Personalize" data-ro="Personalizeaza">Personalize</a>`
+              : `<button class="btn btn-primary btn-sm" data-add-to-cart="${p.id}" ${p.stock <= 0 ? 'disabled' : ''} data-en="Add to Cart" data-ro="Adauga in cos">Add to Cart</button>`}
           </div>
         </div>
       </article>
@@ -300,6 +325,7 @@
     updateProductMetadata(p);
     const images = (p.images && p.images.length) ? p.images : ['/studio/assets/images/products/placeholder.svg'];
     const specs = p.specs || [];
+    const personalizationLimit = Number(p.personalization_max_length) || 0;
     const esc = window.GGSUtil.escapeHtml;
     const videos = (p.videos || []).filter((v) => /^\/studio\/assets\/videos\/products\/[a-f0-9]{32}\.mp4$/.test(v.src || ''));
     const imageAlt = (path) => (p.image_alt && p.image_alt[path]) || {};
@@ -332,6 +358,14 @@
           <input type="number" id="detail-qty" value="1" min="1">
           <button type="button" data-qty-plus>+</button>
         </div>
+        ${personalizationLimit ? `<div class="form-group product-personalization">
+          <label for="personalization-name" data-en="Name on the plate" data-ro="Numele de pe placuta">Name on the plate</label>
+          <input type="text" id="personalization-name" name="personalization_name" aria-describedby="personalization-hint"
+            maxlength="${personalizationLimit}" autocomplete="off" required ${p.stock <= 0 ? 'disabled' : ''}>
+          <div class="form-hint" id="personalization-hint"
+            data-en="Up to ${personalizationLimit} characters. Enter the name exactly as it should appear."
+            data-ro="Maximum ${personalizationLimit} caractere. Scrie numele exact cum vrei sa apara.">Up to ${personalizationLimit} characters. Enter the name exactly as it should appear.</div>
+        </div>` : ''}
         <div class="product-actions">
           <button class="btn btn-outline" id="add-to-cart-detail" ${p.stock <= 0 ? 'disabled' : ''} data-en="Add to Cart" data-ro="Adauga in cos">Add to Cart</button>
           <button class="btn btn-primary" id="buy-now-detail" ${p.stock <= 0 ? 'disabled' : ''} data-en="Buy Now" data-ro="Cumpara acum">Buy Now</button>
@@ -487,12 +521,30 @@
       qtyInput.value = Number(qtyInput.value) + 1;
     });
 
-    document.getElementById('add-to-cart-detail').addEventListener('click', () => {
-      addItem(p, Number(qtyInput.value));
-    });
+    const personalization = wrap.querySelector('#personalization-name');
+    if (personalization) {
+      personalization.addEventListener('input', () => personalization.setCustomValidity(''));
+      if (window.location.hash === '#personalization-name') {
+        personalization.scrollIntoView({ block: 'center' });
+        personalization.focus({ preventScroll: true });
+      }
+    }
+
+    const addSelection = () => {
+      const name = personalization ? personalization.value.trim() : '';
+      if (personalization && !validPersonalization(name, personalizationLimit)) {
+        const isRo = document.documentElement.lang === 'ro';
+        personalization.setCustomValidity(isRo
+          ? `Scrie un nume de maximum ${personalizationLimit} caractere.`
+          : `Enter a name of up to ${personalizationLimit} characters.`);
+        personalization.reportValidity();
+        return false;
+      }
+      return addItem(p, Number(qtyInput.value), name);
+    };
+    document.getElementById('add-to-cart-detail').addEventListener('click', addSelection);
     document.getElementById('buy-now-detail').addEventListener('click', () => {
-      addItem(p, Number(qtyInput.value));
-      window.location.href = '/studio/checkout.html';
+      if (addSelection()) window.location.href = '/studio/checkout.html';
     });
   }
 
@@ -589,18 +641,23 @@
         if (window.GGSLang) window.GGSLang.refresh();
         return;
       }
-      list.innerHTML = cart.map((item) => `
-        <div class="cart-item" data-item="${item.product_id}">
+      list.innerHTML = cart.map((item, index) => `
+        <div class="cart-item" data-item="${index}">
           <img src="${item.image || '/studio/assets/images/products/placeholder.svg'}" alt="${window.GGSUtil.escapeHtml(item.name_en)}">
           <div>
             <div class="cart-item-name" data-en="${window.GGSUtil.escapeHtml(item.name_en)}" data-ro="${window.GGSUtil.escapeHtml(item.name_ro || item.name_en)}">${window.GGSUtil.escapeHtml(item.name_en)}</div>
             <div class="cart-item-material mono">${window.GGSUtil.escapeHtml(item.material || '')}</div>
-            <button class="cart-item-remove" data-remove="${item.product_id}" data-en="Remove" data-ro="Elimina">Remove</button>
+            ${item.personalization_name ? `<div class="cart-item-material">
+              <span data-en="Name on the plate:" data-ro="Numele de pe placuta:">Name on the plate:</span>
+              ${window.GGSUtil.escapeHtml(item.personalization_name)}
+            </div>` : ''}
+            ${needsPersonalization(item) ? `<p class="form-hint" data-en="Remove this item and add it again with a name." data-ro="Elimina acest articol si adauga-l din nou cu un nume.">Remove this item and add it again with a name.</p>` : ''}
+            <button class="cart-item-remove" data-remove="${index}" data-en="Remove" data-ro="Elimina">Remove</button>
           </div>
           <div class="qty-selector">
-            <button type="button" data-cart-minus="${item.product_id}">−</button>
-            <input type="number" min="1" value="${item.qty}" data-cart-qty="${item.product_id}">
-            <button type="button" data-cart-plus="${item.product_id}">+</button>
+            <button type="button" data-cart-minus="${index}">−</button>
+            <input type="number" min="1" value="${item.qty}" data-cart-qty="${index}">
+            <button type="button" data-cart-plus="${index}">+</button>
           </div>
           <div class="cart-item-price mono">${money(item.price_eur * item.qty)}</div>
         </div>
@@ -608,29 +665,29 @@
 
       list.querySelectorAll('[data-remove]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          removeItem(Number(btn.getAttribute('data-remove')));
+          const item = cart[Number(btn.dataset.remove)];
+          removeItem(item.product_id, item.personalization_name);
           render();
         });
       });
       list.querySelectorAll('[data-cart-minus]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = Number(btn.getAttribute('data-cart-minus'));
-          const item = cart.find((i) => i.product_id === id);
-          updateQty(id, Math.max(1, item.qty - 1));
+          const item = cart[Number(btn.dataset.cartMinus)];
+          updateQty(item.product_id, Math.max(1, item.qty - 1), item.personalization_name);
           render();
         });
       });
       list.querySelectorAll('[data-cart-plus]').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const id = Number(btn.getAttribute('data-cart-plus'));
-          const item = cart.find((i) => i.product_id === id);
-          updateQty(id, item.qty + 1);
+          const item = cart[Number(btn.dataset.cartPlus)];
+          updateQty(item.product_id, item.qty + 1, item.personalization_name);
           render();
         });
       });
       list.querySelectorAll('[data-cart-qty]').forEach((input) => {
         input.addEventListener('change', () => {
-          updateQty(Number(input.getAttribute('data-cart-qty')), Number(input.value));
+          const item = cart[Number(input.dataset.cartQty)];
+          updateQty(item.product_id, Number(input.value), item.personalization_name);
           render();
         });
       });
@@ -644,7 +701,7 @@
       const checkoutBtn = document.querySelector('[data-go-checkout]');
       const subtotal = cart.reduce((sum, i) => sum + i.qty * Number(i.price_eur), 0);
       if (subtotalEl) subtotalEl.textContent = money(subtotal);
-      if (checkoutBtn) checkoutBtn.classList.toggle('hidden', cart.length === 0);
+      if (checkoutBtn) checkoutBtn.classList.toggle('hidden', cart.length === 0 || cart.some(needsPersonalization));
     }
 
     render();

@@ -262,6 +262,8 @@
 
 .product-actions { display: flex; gap: 14px; margin: 24px 0 32px; flex-wrap: wrap; }
 .product-actions .btn { flex: 1; min-width: 160px; }
+.product-personalization { margin: 18px 0 0; }
+.product-personalization + .product-actions { margin-top: 14px; }
 
 .specs-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
 .specs-table tr { border-bottom: 1px solid var(--border); }

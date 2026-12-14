@@ -14,6 +14,7 @@ require_once __DIR__ . '/../includes/helpers.php';
 require_once __DIR__ . '/../includes/mailer.php';
 require_once __DIR__ . '/../includes/customer-auth.php';
 require_once __DIR__ . '/../includes/product-content.php';
+require_once __DIR__ . '/../includes/product-personalization.php';
 require_once __DIR__ . '/../includes/sameday.php';
 require_once __DIR__ . '/../includes/eurosender.php';
 
@@ -61,6 +62,7 @@ $customerAccountId = $customerAccount && strtolower($customerAccount['email']) =
 
 // Re-price every line item from the database — never trust client-sent prices.
 $orderItems = [];
+$quantityByProduct = [];
 $subtotalEur = 0.0;
 
 foreach ($body['items'] as $item) {
@@ -68,7 +70,7 @@ foreach ($body['items'] as $item) {
     ggs_json_response(['success' => false, 'error' => 'Malformed cart item'], 422);
   }
 
-  $stmt = $db->prepare('SELECT id, name_en, price_eur, stock, shipping_length_cm, shipping_width_cm, shipping_height_cm, shipping_weight_kg FROM products WHERE id = ? AND status = ?');
+  $stmt = $db->prepare('SELECT id, slug, name_en, price_eur, stock, shipping_length_cm, shipping_width_cm, shipping_height_cm, shipping_weight_kg FROM products WHERE id = ? AND status = ?');
   $stmt->execute([(int) $item['product_id'], 'published']);
   $product = $stmt->fetch();
 
@@ -78,12 +80,23 @@ foreach ($body['items'] as $item) {
   $product = ggs_with_product_content($db, [$product])[0];
 
   $qty = max(1, (int) $item['qty']);
-  if ($product['stock'] < $qty) {
+  $productId = (int) $product['id'];
+  $quantityByProduct[$productId] = ($quantityByProduct[$productId] ?? 0) + $qty;
+  if ($product['stock'] < $quantityByProduct[$productId]) {
     ggs_json_response(['success' => false, 'error' => "Not enough stock for {$product['name_en']}"], 422);
   }
 
-  $orderItems[] = [
-    'product_id' => (int) $product['id'],
+  $personalizationLimit = ggs_product_personalization_limit($product);
+  $personalizationName = ggs_product_personalization_name($item['personalization_name'] ?? null, $personalizationLimit);
+  if ($personalizationLimit && $personalizationName === null) {
+    ggs_json_response([
+      'success' => false,
+      'error' => "Enter a name of up to {$personalizationLimit} characters for each Studio Dock.",
+    ], 422);
+  }
+
+  $orderItem = [
+    'product_id' => $productId,
     'name' => $product['name_en'],
     'sku' => trim((string) ($product['sku'] ?? '')),
     'price_eur' => (float) $product['price_eur'],
@@ -93,6 +106,8 @@ foreach ($body['items'] as $item) {
     'shipping_height_cm' => $product['shipping_height_cm'] !== null ? (float) $product['shipping_height_cm'] : null,
     'shipping_weight_kg' => $product['shipping_weight_kg'] !== null ? (float) $product['shipping_weight_kg'] : null,
   ];
+  if ($personalizationName !== null) $orderItem['personalization_name'] = $personalizationName;
+  $orderItems[] = $orderItem;
   $subtotalEur += (float) $product['price_eur'] * $qty;
 }
 

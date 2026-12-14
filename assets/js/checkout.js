@@ -115,7 +115,7 @@
 
     const cart = window.GGSCart.readCart();
     currentCart = cart;
-    if (!cart.length) {
+    if (!cart.length || cart.some(window.GGSCart.needsPersonalization)) {
       window.location.href = '/studio/cart.html';
       return;
     }
@@ -372,7 +372,15 @@
 
     container.innerHTML = `
       <div class="order-summary-mini">
-        ${cart.map((i) => `<div class="summary-item"><span>${window.GGSUtil.escapeHtml(i.name_en)} × ${i.qty}</span><span>${money(i.qty * i.price_eur)}</span></div>`).join('')}
+        ${cart.map((i) => `<div class="summary-item">
+          <div>${window.GGSUtil.escapeHtml(i.name_en)} × ${i.qty}
+            ${i.personalization_name ? `<div class="form-hint">
+              <span data-en="Name on the plate:" data-ro="Numele de pe placuta:">Name on the plate:</span>
+              ${window.GGSUtil.escapeHtml(i.personalization_name)}
+            </div>` : ''}
+          </div>
+          <span>${money(i.qty * i.price_eur)}</span>
+        </div>`).join('')}
         <div class="summary-row"><span data-en="Subtotal" data-ro="Subtotal">Subtotal</span><span>${money(subtotal)}</span></div>
         <div class="summary-row"><span data-en="Shipping" data-ro="Livrare">Shipping</span><span>${shippingDisplay}</span></div>
         <div class="summary-row total"><span data-en="Total" data-ro="Total">Total</span><span>${totalDisplay}</span></div>
@@ -1066,7 +1074,13 @@
       company_country: formData.get('company_country') || '',
       company_vat_payer: formData.get('company_vat_payer') === '1',
       note: formData.get('note') || '',
-      items: cart.map((i) => ({ product_id: i.product_id, name: i.name_en, price_eur: i.price_eur, qty: i.qty })),
+      items: cart.map((i) => ({
+        product_id: i.product_id,
+        name: i.name_en,
+        price_eur: i.price_eur,
+        qty: i.qty,
+        ...(i.personalization_name ? { personalization_name: i.personalization_name } : {}),
+      })),
       shipping_eur: currentShippingEur(form),
       shipping_method: samedayEnabled && formData.get('country') === 'RO' ? (formData.get('shipping_method') || 'home') : 'standard',
       shipping_ooh_id: samedayEnabled && formData.get('country') === 'RO' && formData.get('shipping_method') === 'easybox' ? Number(formData.get('shipping_ooh_id')) : null,
